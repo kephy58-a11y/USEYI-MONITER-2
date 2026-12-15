@@ -1,9 +1,9 @@
 @echo off
 setlocal
-title USEYI Monitor - Setup
+title USYEI Monitor - Setup
 
 echo ==========================================
-echo       USEYI Monitor Setup
+echo       USYEI Monitor Setup
 echo ==========================================
 echo.
 
@@ -32,7 +32,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Installing USEYI Monitor packages...
+echo Installing USYEI Monitor packages...
 flutter pub get
 if errorlevel 1 (
     echo.

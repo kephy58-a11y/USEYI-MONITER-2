@@ -1,7 +1,7 @@
-# USEYI Monitor - Android APK build for Codemagic
+# USYEI Monitor - Android APK build for Codemagic
 workflows:
   android-apk:
-    name: USEYI Monitor - Android APK
+    name: USYEI Monitor - Android APK
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -37,22 +37,24 @@ workflows:
               insert = match.group(0) + '\n' + permission + '\n' + feature
               text = text[:match.start()] + insert + text[match.end():]
 
-          text = text.replace('android:label="useyi_monitor"', 'android:label="USEYI Monitor"')
+          text = text.replace('android:label="useyi_monitor"', 'android:label="USYEI Monitor"')
           manifest.write_text(text)
           PY
+
+      - name: Clean previous build outputs
+        script: flutter clean
 
       - name: Install packages
         script: flutter pub get
 
+      - name: Generate USYEI app launcher icon
+        script: dart run flutter_launcher_icons
+
       - name: Check Dart code
         script: flutter analyze lib --no-fatal-warnings --no-fatal-infos
 
-      - name: Generate launcher icons
-        script: dart run flutter_launcher_icons
-
       - name: Build Android release APK
-        script: |
-          flutter build apk --release
+        script: flutter build apk --release
 
     artifacts:
       - build/app/outputs/flutter-apk/*.apk

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 Write-Host "=========================================="
-Write-Host "       USEYI Monitor Setup"
+Write-Host "       USYEI Monitor Setup"
 Write-Host "=========================================="
 Write-Host ""
 
@@ -17,7 +17,7 @@ Write-Host "Creating Android and iOS project folders..."
 flutter create --platforms=android,ios .
 
 Write-Host ""
-Write-Host "Installing USEYI Monitor packages..."
+Write-Host "Installing USYEI Monitor packages..."
 flutter pub get
 
 Write-Host ""
