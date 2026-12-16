@@ -1,31 +1,37 @@
-# USYEI Monitor — Offline Edition 1.2.0
+# USYEI Monitor — Offline-first Android project
 
-This project is an offline-first Flutter Android app. It stores its working records locally on the device using Hive. Firebase is not included in this release.
+This project uses the existing Flutter app identity `com.upshift.useyi_monitor`.
+The app is offline-first and stores members, attendance and settings locally with Hive.
 
-## Included baseline features
-- Dashboard and attendance statistics
-- QR attendance scanner and QR code display
-- Student list, search, active/inactive filters and CSV import
-- Student profiles and attendance summaries
-- Attendance history, manual corrections and CSV export
-- Programs, activities, outcomes and reports
-- Staff PIN screen and app information/share
-- Persistent light/dark appearance switch in the navigation drawer
+## Build with GitHub + Codemagic
+Upload the CONTENTS of this folder to the repository root. Run the `android-apk`
+workflow in Codemagic. It runs `flutter pub get`, analysis, generates Android
+launcher icons and builds the release APK.
 
-## Upgrade compatibility
-- The Flutter project name remains `useyi_monitor`.
-- The Android application ID is intended to remain `com.upshift.useyi_monitor`.
-- Version is increased to `1.2.0+3` so Android accepts it as a newer release.
-- **Android also requires the new APK to be signed with the same signing certificate as the installed APK.** Use the same Codemagic signing keystore used for the currently installed app. If the old key is unavailable or a different key is used, Android will reject the update; uninstalling first may be required but can erase local app data. Back up/export app data before any reinstall.
+## Important release/update note
+To install as an update over an existing installation, the APK must be signed
+with the SAME Android signing key as the installed app. This project preserves
+the application ID, but cannot guarantee upgrade compatibility unless the
+original Codemagic keystore/signing configuration is reused. Do not uninstall
+the existing app as a test.
 
-## Codemagic
-The workflow creates the Android platform if it is absent, installs dependencies, generates the launcher icon, analyzes Dart code and builds a release APK. Configure/reuse the existing Android release keystore in Codemagic before building an update APK. Do not create a new signing key for this update.
+## Offline member profile
+New registrations require full name, cohort, sex (M/F) and a profile photo.
+Age and date of birth are optional. A member ID is generated in the form
+`USYEI-YYYY-CNN-M/F-NNNN`. Organization is configured in the app's
+Organization settings and copied into new profiles.
 
-## Build
-```bash
-flutter pub get
-flutter analyze lib
-flutter build apk --release
-```
+The QR contains the permanent member ID, not private profile information.
+Scanning looks up the locally stored profile, including its photo. Another
+device can only show that profile if its local database has been restored or
+the record has been imported there.
 
-This source ZIP has not been compiled in this environment. Run the Codemagic build and test the APK on the phone before treating it as a verified release.
+Existing Hive student and attendance boxes and legacy fields are retained.
+New fields have backward-compatible defaults.
+
+## Launcher icon
+`assets/icon/app_icon.png` is the standard icon and
+`assets/icon/launcher_foreground.png` is the adaptive Android foreground.
+Codemagic generates launcher resources before building.
+
+Default staff PIN in the existing app remains `1234`; change it after setup.

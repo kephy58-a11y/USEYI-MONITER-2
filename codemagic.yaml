@@ -34,24 +34,21 @@ workflows:
               match = re.search(r'<manifest\b[^>]*>', text)
               if not match:
                   raise SystemExit('AndroidManifest.xml has no <manifest> element')
-              insert = match.group(0) + '\n' + permission + '\n' + feature
+              insert = match.group(0) + '\\n' + permission + '\\n' + feature
               text = text[:match.start()] + insert + text[match.end():]
 
           text = text.replace('android:label="useyi_monitor"', 'android:label="USYEI Monitor"')
           manifest.write_text(text)
           PY
 
-      - name: Clean previous build outputs
-        script: flutter clean
-
       - name: Install packages
         script: flutter pub get
 
-      - name: Generate USYEI app launcher icon
-        script: dart run flutter_launcher_icons
-
       - name: Check Dart code
         script: flutter analyze lib --no-fatal-warnings --no-fatal-infos
+
+      - name: Generate Android launcher icons
+        script: dart run flutter_launcher_icons
 
       - name: Build Android release APK
         script: flutter build apk --release
