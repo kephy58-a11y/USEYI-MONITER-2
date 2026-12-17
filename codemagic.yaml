@@ -34,21 +34,83 @@ workflows:
               match = re.search(r'<manifest\b[^>]*>', text)
               if not match:
                   raise SystemExit('AndroidManifest.xml has no <manifest> element')
-              insert = match.group(0) + '\\n' + permission + '\\n' + feature
+              insert = match.group(0) + '\n' + permission + '\n' + feature
               text = text[:match.start()] + insert + text[match.end():]
 
           text = text.replace('android:label="useyi_monitor"', 'android:label="USYEI Monitor"')
           manifest.write_text(text)
           PY
 
+      - name: Force compileSdk 36 for all Android plugins (fixes file_picker AAR metadata error)
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          # 1) Root Gradle file: force every subproject (incl. plugins like file_picker) to compileSdk 36
+          kts = Path("android/build.gradle.kts")
+          groovy = Path("android/build.gradle")
+          marker = "USYEI_FORCE_COMPILE_SDK"
+
+          if kts.exists():
+              text = kts.read_text()
+              if marker not in text:
+                  text += """
+
+          // USYEI_FORCE_COMPILE_SDK
+          subprojects {
+              val forceSdk = {
+                  extensions.findByName("android")?.withGroovyBuilder { "compileSdkVersion"(36) }
+              }
+              if (state.executed) forceSdk() else afterEvaluate { forceSdk() }
+          }
+          """
+                  kts.write_text(text)
+          elif groovy.exists():
+              text = groovy.read_text()
+              if marker not in text:
+                  text += """
+
+          // USYEI_FORCE_COMPILE_SDK
+          subprojects {
+              def forceSdk = { p -> if (p.hasProperty('android')) { p.android.compileSdkVersion 36 } }
+              if (state.executed) { forceSdk(it) } else { afterEvaluate { forceSdk(it) } }
+          }
+          """
+                  groovy.write_text(text)
+          else:
+              raise SystemExit("No android/build.gradle(.kts) found")
+
+          # 2) App module: use compileSdk 36 as well
+          for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
+              f = Path(name)
+              if f.exists():
+                  t = f.read_text()
+                  t = re.sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36', t)
+                  t = re.sub(r'compileSdkVersion\s+[^\n]+', 'compileSdkVersion 36', t)
+                  f.write_text(t)
+
+          # 3) Silence "AGP not tested with compileSdk 36" warning if AGP is slightly older
+          props = Path("android/gradle.properties")
+          p = props.read_text() if props.exists() else ""
+          if "suppressUnsupportedCompileSdk" not in p:
+              p += "\nandroid.suppressUnsupportedCompileSdk=36\n"
+              props.write_text(p)
+          print("compileSdk forced to 36")
+          PY
+
+      - name: Clean previous build outputs
+        script: flutter clean
+
       - name: Install packages
         script: flutter pub get
 
+      - name: Generate USYEI app launcher icon
+        script: dart run flutter_launcher_icons
+
       - name: Check Dart code
         script: flutter analyze lib --no-fatal-warnings --no-fatal-infos
-
-      - name: Generate Android launcher icons
-        script: dart run flutter_launcher_icons
 
       - name: Build Android release APK
         script: flutter build apk --release

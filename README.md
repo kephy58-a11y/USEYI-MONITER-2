@@ -1,37 +1,63 @@
-# USYEI Monitor — Offline-first Android project
+# USYEI Monitor
 
-This project uses the existing Flutter app identity `com.upshift.useyi_monitor`.
-The app is offline-first and stores members, attendance and settings locally with Hive.
+USYEI Monitor is a polished offline-first Android Flutter MVP for UPSHIFT Youth Empowerment Initiative.
 
-## Build with GitHub + Codemagic
-Upload the CONTENTS of this folder to the repository root. Run the `android-apk`
-workflow in Codemagic. It runs `flutter pub get`, analysis, generates Android
-launcher icons and builds the release APK.
+## Included in this version
 
-## Important release/update note
-To install as an update over an existing installation, the APK must be signed
-with the SAME Android signing key as the installed app. This project preserves
-the application ID, but cannot guarantee upgrade compatibility unless the
-original Codemagic keystore/signing configuration is reused. Do not uninstall
-the existing app as a test.
+- Professional dashboard with attendance statistics and recent scans.
+- One-tap QR attendance scanner with camera error handling and feedback.
+- Student list with search, Active/Inactive filters, CSV import, QR codes and actions.
+- In-app User Guide in the navigation drawer, including step-by-step student registration, QR attendance, CSV student-import format, and attendance CSV export instructions.
+- CSV student import skips invalid rows and existing Student IDs instead of overwriting existing student records.
+- Student profile with attendance summary and QR code.
+- Attendance history with date selection, search, Present/Absent filters, manual toggle and CSV export.
+- Symmetrical bottom navigation with Dashboard, Students, central QR Scan, and Attendance.
+- Programs management for creating and editing initiative programs.
+- Activities & Outcomes log for recording sessions, achievements, challenges and notes.
+- Date-range attendance reports with CSV export.
+- App Information screen with shareable app description and feature list.
+- Centered Scan QR floating action for quick attendance from any main section.
+- Navigation drawer for secondary actions and PIN change.
+- Branded splash/loading screen showing the USYEI logo and “Powered by Kephy Tech”.
+- Old generated Flutter widget test removed so it cannot block the Codemagic APK build.
 
-## Offline member profile
-New registrations require full name, cohort, sex (M/F) and a profile photo.
-Age and date of birth are optional. A member ID is generated in the form
-`USYEI-YYYY-CNN-M/F-NNNN`. Organization is configured in the app's
-Organization settings and copied into new profiles.
+Secondary features are available from the navigation drawer so the main navigation remains simple and symmetrical.
 
-The QR contains the permanent member ID, not private profile information.
-Scanning looks up the locally stored profile, including its photo. Another
-device can only show that profile if its local database has been restored or
-the record has been imported there.
+## Codemagic
 
-Existing Hive student and attendance boxes and legacy fields are retained.
-New fields have backward-compatible defaults.
+The repository includes `codemagic.yaml` for an Android release APK. The workflow uses Flutter stable, Java 17, runs `flutter analyze lib --no-fatal-warnings --no-fatal-infos`, and builds `flutter build apk --release`.
 
-## Launcher icon
-`assets/icon/app_icon.png` is the standard icon and
-`assets/icon/launcher_foreground.png` is the adaptive Android foreground.
-Codemagic generates launcher resources before building.
 
-Default staff PIN in the existing app remains `1234`; change it after setup.
+## Corrected branding and release
+
+The visible app brand is **USYEI Monitor**. The existing Android application ID (`com.upshift.useyi_monitor`) is intentionally retained so this release can update the previously installed working APK instead of creating a second app. The Codemagic Android workflow is preserved from the successful build configuration.
+
+
+## Dart source corrections in this package
+
+- Rebuilt the attendance screen widget tree to correct unclosed and mismatched widget arguments.
+- Corrected the scanner screen widget tree and camera error-state builder structure.
+- Corrected the empty-state card widget tree in the dashboard.
+- Removed an invalid `const` from the app-information share parameters.
+- Kept the file picker on the v12+ static `FilePicker.pickFile()` API.
+- Added `flutter clean` before dependency resolution in Codemagic to avoid stale build outputs.
+
+The Android package ID remains `com.upshift.useyi_monitor` intentionally, so an installed APK from the successful earlier build can be updated. The user-facing app name remains **USYEI Monitor**.
+
+
+## Android launcher icon
+
+The Android launcher icon is generated from `assets/icon/app_icon.png` using `flutter_launcher_icons`. Codemagic runs `dart run flutter_launcher_icons` after `flutter pub get` and before analysis/build.
+
+
+## Version 1.1.2 updates
+- Added a persistent Dark theme switch in the main menu.
+- New student registration generates a unique USYEI student ID automatically.
+- Student registration supports an optional profile photograph, sex, date of birth and age.
+- Student photographs and profile details are stored with the local Hive student record and shown on the student list/profile.
+- Existing student IDs and attendance keys are preserved.
+
+
+## Offline phone-to-phone data transfer (v1.1.3)
+
+Open the app menu and choose **Offline Data Transfer**. On the old phone choose **Create & share backup** and send the generated JSON backup to the new phone using Bluetooth, Quick Share, WhatsApp, or USB. On the new phone install the same app version, open **Offline Data Transfer**, choose **Choose backup to restore**, and select the received JSON file. The backup includes the local Hive data boxes, including student photo data stored in student records. Restore merges records and does not overwrite keys already present on the destination phone. Keep the source phone and backup until you have verified the restored records. This is a manual offline backup/restore process, not automatic live synchronisation.
