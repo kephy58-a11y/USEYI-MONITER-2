@@ -6,11 +6,11 @@ import '../theme/app_colors.dart';
 class AppInfoScreen extends StatelessWidget {
   const AppInfoScreen({super.key});
 
-  static const String _shareText = '''USEYI Monitor
+  static const String _shareText = '''USYEI Monitor
 
-Upshift Youth Empowerment Initiative (USEYI)
+Upshift Youth Empowerment Initiative (USYEI)
 
-USEYI Monitor is an offline-first attendance and program monitoring app.
+USYEI Monitor is an offline-first attendance and program monitoring app.
 
 Features:
 • Student registration
@@ -28,9 +28,9 @@ Version 1.1.0
 
   Future<void> _share(BuildContext context) async {
     await SharePlus.instance.share(
-      const ShareParams(
+      ShareParams(
         text: _shareText,
-        subject: 'USEYI Monitor - App Information',
+        subject: 'USYEI Monitor - App Information',
       ),
     );
   }
@@ -70,7 +70,7 @@ Version 1.1.0
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'USEYI Monitor',
+                    'USYEI Monitor',
                     style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 5),

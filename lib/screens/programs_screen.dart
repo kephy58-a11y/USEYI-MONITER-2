@@ -45,7 +45,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
               const SizedBox(height: 14),
               const Text('No programs yet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('Add your USEYI programs here. Every registered student remains available to all programs.', textAlign: TextAlign.center),
+              const Text('Add your USYEI programs here. Every registered student remains available to all programs.', textAlign: TextAlign.center),
               const SizedBox(height: 18),
               FilledButton.icon(onPressed: _edit, icon: const Icon(Icons.add), label: const Text('ADD PROGRAM')),
             ])))

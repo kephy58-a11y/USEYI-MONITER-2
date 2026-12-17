@@ -71,7 +71,7 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
                   headingRowColor: WidgetStateProperty.all(
-                    AppColors.background,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
                   ),
                   columns: const [
                     DataColumn(label: Text('#')),

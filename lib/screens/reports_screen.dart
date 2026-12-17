@@ -96,9 +96,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             mimeType: 'text/csv',
           ),
         ],
-        subject: 'USEYI attendance report',
+        subject: 'USYEI attendance report',
         fileNameOverrides: [
-          'useyi_attendance_${DateFormat('yyyyMMdd').format(from)}_${DateFormat('yyyyMMdd').format(to)}.csv',
+          'usyei_attendance_${DateFormat('yyyyMMdd').format(from)}_${DateFormat('yyyyMMdd').format(to)}.csv',
         ],
       ),
     );

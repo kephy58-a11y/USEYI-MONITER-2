@@ -15,83 +15,49 @@ class LockScreen extends StatefulWidget {
 class _LockScreenState extends State<LockScreen> {
   final entered = TextEditingController();
   String? error;
-  Box get settings => Hive.box('settings');
-  String get storedPin => '${settings.get('pin', defaultValue: kDefaultPin)}';
+  bool obscure = true;
+  Box get _settings => Hive.box('settings');
+  String get _storedPin => '${_settings.get('pin', defaultValue: kDefaultPin)}';
 
-  void unlock() {
-    if (entered.text.trim() == storedPin) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
-      );
+  void submit() {
+    if (entered.text.trim() == _storedPin) {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      setState(() => error = 'Wrong PIN, try again.');
+      setState(() => error = 'Incorrect PIN. Please try again.');
       entered.clear();
     }
   }
 
   @override
-  void dispose() {
-    entered.dispose();
-    super.dispose();
-  }
+  void dispose() { entered.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset('assets/icon/app_icon.png', height: 110),
-                const SizedBox(height: 14),
-                const Text(
-                  'USEYI Monitor',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                const Text('Offline attendance & program monitoring'),
-                const SizedBox(height: 26),
-                TextField(
-                  controller: entered,
-                  autofocus: true,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 8,
-                  style: const TextStyle(fontSize: 22, letterSpacing: 6),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    errorText: error,
-                    labelText: 'Staff PIN',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                  ),
-                  onSubmitted: (_) => unlock(),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: unlock,
-                    icon: const Icon(Icons.lock_open),
-                    label: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text('UNLOCK APP'),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Default PIN: 1234. Change it after opening the app.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(children: [
+                Container(width: 88, height: 88, padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppColors.upshiftBlueSoft, borderRadius: BorderRadius.circular(26)), child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/icon/app_icon.png'))),
+                const SizedBox(height: 18),
+                Text('Welcome back', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface)),
+                const SizedBox(height: 5),
+                Text('Enter the staff PIN to open USYEI Monitor', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 24),
+                Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+                  TextField(controller: entered, autofocus: true, obscureText: obscure, keyboardType: TextInputType.number, maxLength: 8, textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 7), decoration: InputDecoration(hintText: '••••', counterText: '', errorText: error, prefixIcon: const Icon(Icons.lock_outline_rounded), suffixIcon: IconButton(onPressed: () => setState(() => obscure = !obscure), icon: Icon(obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded))), onSubmitted: (_) => submit()),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(onPressed: submit, icon: const Icon(Icons.lock_open_rounded), label: Text('Unlock')),
+                ]))),
+                const SizedBox(height: 18),
+                Text('First-time PIN: 1234', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 5),
+                Text('You can change it from the menu after unlocking.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
+              ]),
             ),
           ),
         ),
