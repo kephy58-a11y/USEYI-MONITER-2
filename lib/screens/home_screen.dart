@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),
             const Spacer(),
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(20),
               child: Text('USYEI Monitor • v1.1.4\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
@@ -282,7 +282,7 @@ class DashboardTab extends StatelessWidget {
                 child: Row(children: [
                   Container(width: 56, height: 56, decoration: BoxDecoration(color: AppColors.upshiftBlue, borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 30)),
                   const SizedBox(width: 14),
-                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Take attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
                     Text('Scan student QR codes and mark them present.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, height: 1.35)),
