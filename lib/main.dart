@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
@@ -6,6 +7,13 @@ import 'theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase is optional at startup: if it cannot initialise (for example no
+  // google-services.json in a local build), the app still runs fully offline.
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase not available: $e');
+  }
   await Hive.initFlutter();
   await Hive.openBox('students');
   await Hive.openBox('attendance');
