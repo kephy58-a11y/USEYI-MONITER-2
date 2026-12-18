@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "25693852098",
+    "project_id": "usyei-monitor",
+    "storage_bucket": "usyei-monitor.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:25693852098:android:1f03b4c34a585653b5c65b",
+        "android_client_info": {
+          "package_name": "com.upshift.useyi_monitor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMdXJaVusHnZ0Jlg3V4asJe2HyP8H9_1M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
