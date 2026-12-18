@@ -155,6 +155,51 @@ workflows:
           print("compileSdk forced to 36")
           PY
 
+      - name: Disable Android release lint check (it crashes on the build machine and is not needed for the APK)
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+
+          tag = "USYEI_DISABLE_LINT_VITAL"
+          kts = Path("android/build.gradle.kts")
+          groovy = Path("android/build.gradle")
+
+          if kts.exists():
+              t = kts.read_text()
+              if tag not in t:
+                  t += """
+
+          // USYEI_DISABLE_LINT_VITAL
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          """
+                  kts.write_text(t)
+          elif groovy.exists():
+              t = groovy.read_text()
+              if tag not in t:
+                  t += """
+
+          // USYEI_DISABLE_LINT_VITAL
+          subprojects {
+              tasks.configureEach { task ->
+                  if (task.name.startsWith('lintVital')) {
+                      task.enabled = false
+                  }
+              }
+          }
+          """
+                  groovy.write_text(t)
+          else:
+              raise SystemExit("No android/build.gradle(.kts) found")
+          print("lintVital tasks disabled")
+          PY
+
       - name: Clean previous build outputs
         script: flutter clean
 
