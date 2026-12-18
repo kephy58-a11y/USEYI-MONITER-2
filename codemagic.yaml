@@ -14,7 +14,7 @@ workflows:
         script: |
           set -e
           if [ ! -d "android" ]; then
-            flutter create --platforms=android --org com.upshift .
+            flutter create --platforms=android --org com.upshift --project-name useyi_monitor .
           fi
 
       - name: Configure Android camera permission
@@ -39,6 +39,61 @@ workflows:
 
           text = text.replace('android:label="useyi_monitor"', 'android:label="USYEI Monitor"')
           manifest.write_text(text)
+          PY
+
+      - name: Link Firebase (google-services.json + Gradle plugin)
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+
+          # 1) Copy the Firebase config into the generated Android app module
+          src = Path("firebase/google-services.json")
+          if not src.exists():
+              raise SystemExit("firebase/google-services.json is missing from the repo")
+          shutil.copy(src, "android/app/google-services.json")
+
+          # 2) Make sure the Android package name matches the one registered in Firebase
+          EXPECTED = "com.upshift.useyi_monitor"
+          app_gradle = next((Path(n) for n in ("android/app/build.gradle.kts", "android/app/build.gradle") if Path(n).exists()), None)
+          if app_gradle is None:
+              raise SystemExit("android/app/build.gradle(.kts) not found")
+          if EXPECTED not in app_gradle.read_text():
+              raise SystemExit("Android applicationId is not " + EXPECTED + " - Firebase would not connect. Check the 'flutter create' step.")
+
+          # 3) Declare the google-services plugin (version) in settings.gradle(.kts)
+          VERSION = "4.4.2"
+          settings = next((Path(n) for n in ("android/settings.gradle.kts", "android/settings.gradle") if Path(n).exists()), None)
+          if settings is None:
+              raise SystemExit("android/settings.gradle(.kts) not found")
+          t = settings.read_text()
+          if "com.google.gms.google-services" not in t:
+              if settings.suffix == ".kts":
+                  new = 'id("com.google.gms.google-services") version "%s" apply false' % VERSION
+                  pat = r'(id\("com\.android\.application"\)[^\n]*\n)'
+              else:
+                  new = 'id "com.google.gms.google-services" version "%s" apply false' % VERSION
+                  pat = r'(id\s+"com\.android\.application"[^\n]*\n)'
+              t, n = re.subn(pat, lambda m: m.group(1) + "    " + new + "\n", t, count=1)
+              if n != 1:
+                  raise SystemExit("Could not find the com.android.application plugin line in settings")
+              settings.write_text(t)
+
+          # 4) Apply the plugin in the app module
+          a = app_gradle.read_text()
+          if "com.google.gms.google-services" not in a:
+              if app_gradle.suffix == ".kts":
+                  pat = r'(id\("com\.android\.application"\)[^\n]*\n)'
+                  new = '    id("com.google.gms.google-services")\n'
+              else:
+                  pat = r'(id\s+"com\.android\.application"[^\n]*\n)'
+                  new = '    id "com.google.gms.google-services"\n'
+              a, n = re.subn(pat, lambda m: m.group(1) + new, a, count=1)
+              if n != 1:
+                  raise SystemExit("Could not find the com.android.application plugin line in app module")
+              app_gradle.write_text(a)
+          print("Firebase linked")
           PY
 
       - name: Force compileSdk 36 for all Android plugins (fixes file_picker AAR metadata error)
