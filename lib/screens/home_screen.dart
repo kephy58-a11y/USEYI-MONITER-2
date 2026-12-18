@@ -178,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Spacer(),
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Text('USYEI Monitor • v1.1.2\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+              child: Text('USYEI Monitor • v1.1.4\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ],
         ),

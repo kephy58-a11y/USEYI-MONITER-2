@@ -59,12 +59,16 @@ class _DataTransferScreenState extends State<DataTransferScreen> {
     if (confirm != true) return;
     setState(() { _busy = true; _status = 'Choose a USYEI Monitor backup file…'; });
     try {
-      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json'], withData: true);
-      if (result == null || result.files.single.bytes == null) {
+      final pickedFile = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (pickedFile == null) {
         if (mounted) setState(() => _status = 'No backup file selected.');
         return;
       }
-      final decoded = jsonDecode(utf8.decode(result.files.single.bytes!));
+      final backupBytes = await pickedFile.readAsBytes();
+      final decoded = jsonDecode(utf8.decode(backupBytes));
       if (decoded is! Map || decoded['format'] != 'USYEI_MONITOR_BACKUP' || decoded['boxes'] is! Map) {
         throw const FormatException('This is not a valid USYEI Monitor backup.');
       }

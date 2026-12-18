@@ -123,7 +123,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -205,7 +205,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ),
         Expanded(
           child: visibleStudents.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
                     'No attendance records match this filter.',
                     style: TextStyle(
@@ -268,7 +268,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       student.id,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         fontSize: 11,
                                       ),
@@ -305,7 +305,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       DateFormat('hh:mm a').format(timestamp),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         fontSize: 10,
                                       ),

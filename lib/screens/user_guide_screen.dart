@@ -11,7 +11,7 @@ class UserGuideScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('User Guide')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
-        children: const [
+        children: [
           _GuideIntro(),
           SizedBox(height: 18),
           _GuideSection(
