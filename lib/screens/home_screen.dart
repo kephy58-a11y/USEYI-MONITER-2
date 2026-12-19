@@ -1,3 +1,4 @@
+import '../app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -6,7 +7,9 @@ import 'package:intl/intl.dart';
 import '../models/student.dart';
 import '../services/attendance_service.dart';
 import '../theme/app_colors.dart';
+import '../services/cloud_sync.dart';
 import 'auth_gate.dart';
+import 'cloud_sync_screen.dart';
 import 'attendance_screen.dart';
 import 'attendance_sheet_screen.dart';
 import 'lock_screen.dart';
@@ -28,6 +31,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    CloudSync.start();
+  }
 
   Future<void> openScanner() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ScannerScreen()));
@@ -75,7 +84,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       drawer: _buildDrawer(context),
-      body: IndexedStack(index: index, children: pages),
+      body: ValueListenableBuilder<int>(
+        valueListenable: CloudSync.changes,
+        builder: (context, version, _) => IndexedStack(
+          index: index,
+          children: [for (final page in pages) KeyedSubtree(key: ValueKey(version), child: page)],
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -176,11 +191,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),
+            _drawerTile(Icons.cloud_sync_rounded, 'Cloud Sync', () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CloudSyncScreen())); }),
             if (firebaseReady) _drawerTile(Icons.logout_rounded, 'Sign out', () { Navigator.pop(context); signOutAndRestart(context); }),
             const Spacer(),
             Padding(
               padding: EdgeInsets.all(20),
-              child: Text('USYEI Monitor • v1.1.4\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+              child: Text('USYEI Monitor • v$kAppVersion\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ],
         ),

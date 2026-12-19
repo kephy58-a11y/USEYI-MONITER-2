@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../services/photo_tools.dart';
 import '../models/student.dart';
 import '../services/attendance_service.dart';
 import '../theme/app_colors.dart';
@@ -77,7 +78,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
     final file = await FilePicker.pickFile(type: FileType.image);
     if (file == null) return current;
     final bytes = await file.readAsBytes();
-    return base64Encode(bytes);
+    return shrinkPhotoBase64(base64Encode(bytes));
   }
 
   String _makeStudentId(String cohort, String sex) {

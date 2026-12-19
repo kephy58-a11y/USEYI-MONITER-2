@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../services/cloud_sync.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -85,6 +86,7 @@ class _DataTransferScreenState extends State<DataTransferScreen> {
           }
         }
       }
+      CloudSync.pushAllUnsynced();
       if (mounted) setState(() => _status = 'Restore completed. $added new records were added. Existing records were not overwritten.');
     } catch (e) {
       if (mounted) setState(() => _status = 'Restore failed: $e');

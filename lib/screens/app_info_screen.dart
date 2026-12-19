@@ -1,3 +1,4 @@
+import '../app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -21,9 +22,10 @@ Features:
 • Attendance reports
 • CSV sharing/export
 • Works offline with data stored on the phone
+• Email sign-in and optional cloud sync between phones
 
 Developed by KEPHY TECH.
-Version 1.1.0
+Version $kAppVersion
 ''';
 
   Future<void> _share(BuildContext context) async {
@@ -109,7 +111,7 @@ Version 1.1.0
             child: ListTile(
               leading: const Icon(Icons.info_outline, color: AppColors.upshiftBlue),
               title: const Text('App version'),
-              subtitle: const Text('1.1.0 • Offline Edition'),
+              subtitle: const Text('$kAppVersion • Offline-first with cloud sync'),
             ),
           ),
           const SizedBox(height: 18),

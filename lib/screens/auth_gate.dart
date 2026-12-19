@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../services/cloud_sync.dart';
 import '../theme/app_colors.dart';
 import 'lock_screen.dart';
 
@@ -30,14 +33,41 @@ String authErrorMessage(FirebaseAuthException e) {
     case 'operation-not-allowed':
       return 'Email/password sign-in is not switched on in Firebase yet. '
           'Open Firebase console > Authentication > Sign-in method > Email/Password > Enable.';
+    case 'internal-error':
+    case 'unknown':
+      return 'Firebase reported a problem (${e.code}): ${e.message ?? 'no details'}. '
+          'Check your internet connection and try again.';
     default:
-      return 'Could not complete that (${e.code}). Please try again.';
+      return 'Could not complete that (${e.code}): ${e.message ?? 'no details'}';
+  }
+}
+
+DateTime? _lastVerificationSent;
+bool _sendingVerification = false;
+
+/// Sends (or re-sends) the verification email. Returns an error message,
+/// or null when the email was handed to Firebase successfully.
+Future<String?> sendVerificationEmail() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return 'You are signed out. Please sign in again.';
+  _sendingVerification = true;
+  try {
+    await user.sendEmailVerification();
+    _lastVerificationSent = DateTime.now();
+    return null;
+  } on FirebaseAuthException catch (e) {
+    return authErrorMessage(e);
+  } catch (_) {
+    return 'Could not send the email. Check your internet connection.';
+  } finally {
+    _sendingVerification = false;
   }
 }
 
 /// Signs out and returns to the login flow.
 Future<void> signOutAndRestart(BuildContext context) async {
   final nav = Navigator.of(context);
+  CloudSync.stop();
   if (firebaseReady) {
     try {
       await FirebaseAuth.instance.signOut();
@@ -155,8 +185,9 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final auth = FirebaseAuth.instance;
       if (_createMode) {
-        final cred = await auth.createUserWithEmailAndPassword(email: email, password: password);
-        await cred.user?.sendEmailVerification();
+        await auth.createUserWithEmailAndPassword(email: email, password: password);
+        // The verification screen shows the result and lets the user retry.
+        await sendVerificationEmail();
       } else {
         await auth.signInWithEmailAndPassword(email: email, password: password);
       }
@@ -342,23 +373,61 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   bool _busy = false;
   String? _error;
   String? _info;
+  int _cooldown = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // If no verification email went out recently (for example the first send
+    // failed, or the person signed in with an account that is still
+    // unverified), send one automatically after a short pause.
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted || _sendingVerification) return;
+      final last = _lastVerificationSent;
+      final recent = last != null && DateTime.now().difference(last) < const Duration(minutes: 2);
+      if (!recent) _resend();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startCooldown() {
+    _timer?.cancel();
+    setState(() => _cooldown = 60);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      setState(() => _cooldown = _cooldown - 1);
+      if (_cooldown <= 0) t.cancel();
+    });
+  }
 
   Future<void> _resend() async {
+    if (_cooldown > 0) return;
     setState(() {
       _busy = true;
       _error = null;
       _info = null;
     });
-    try {
-      await FirebaseAuth.instance.currentUser?.sendEmailVerification();
-      if (mounted) setState(() => _info = 'Verification email sent again. Check your inbox and spam folder.');
-    } on FirebaseAuthException catch (e) {
-      if (mounted) setState(() => _error = authErrorMessage(e));
-    } catch (_) {
-      if (mounted) setState(() => _error = 'Could not send the email. Check your internet connection.');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final problem = await sendVerificationEmail();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (problem == null) {
+        _info = 'Verification email sent at ${TimeOfDay.now().format(context)}. '
+            'Check your inbox AND your Spam/Junk folder.';
+      } else {
+        _error = problem;
+      }
+    });
+    if (problem == null) _startCooldown();
   }
 
   Future<void> _checkVerified() async {
@@ -372,6 +441,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       await user?.reload();
       final refreshed = FirebaseAuth.instance.currentUser;
       if (refreshed != null && refreshed.emailVerified) {
+        // Refresh the access token so the cloud rules see "email verified".
+        await refreshed.getIdToken(true);
         if (!mounted) return;
         Navigator.pushAndRemoveUntil(
           context,
@@ -412,7 +483,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'We sent a verification link to\n$email\n\nOpen the email, tap the link, then come back here.',
+                    'We are sending a verification link to\n$email\n\nOpen the email, tap the link, then come back here and tap "I\'ve verified".\nIt can take a few minutes and often lands in Spam/Junk.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
@@ -442,9 +513,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
-                              onPressed: _busy ? null : _resend,
+                              onPressed: (_busy || _cooldown > 0) ? null : _resend,
                               icon: const Icon(Icons.forward_to_inbox_rounded),
-                              label: const Text('Resend email'),
+                              label: Text(_cooldown > 0 ? 'Resend email (wait $_cooldown s)' : 'Resend email'),
                             ),
                           ),
                         ],
