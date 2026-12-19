@@ -1,7 +1,7 @@
 name: useyi_monitor
 description: USYEI Monitor - QR attendance app for UPSHIFT Youth Empowerment Initiative.
 publish_to: "none"
-version: 1.1.4+6
+version: 1.2.1+8
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -20,6 +20,8 @@ dependencies:
   path_provider: ^2.1.5
   firebase_core: ^4.0.0
   firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
+  image: ^4.5.0
 
 dev_dependencies:
   flutter_test:

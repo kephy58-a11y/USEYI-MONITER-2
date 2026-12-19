@@ -61,3 +61,11 @@ The Android launcher icon is generated from `assets/icon/app_icon.png` using `fl
 ## Offline phone-to-phone data transfer (v1.1.3)
 
 Open the app menu and choose **Offline Data Transfer**. On the old phone choose **Create & share backup** and send the generated JSON backup to the new phone using Bluetooth, Quick Share, WhatsApp, or USB. On the new phone install the same app version, open **Offline Data Transfer**, choose **Choose backup to restore**, and select the received JSON file. The backup includes the local Hive data boxes, including student photo data stored in student records. Restore merges records and does not overwrite keys already present on the destination phone. Keep the source phone and backup until you have verified the restored records. This is a manual offline backup/restore process, not automatic live synchronisation.
+
+## Cloud sync (v1.2.1)
+Offline-first sync between the phone database (Hive) and Firebase Firestore.
+- Students (with photos shrunk to small JPEGs), attendance, programmes and activities sync.
+- Roles: the first account becomes **admin**; later accounts are **pending**
+  until an admin approves them in menu > Cloud Sync.
+- Security rules live in `firestore.rules` - paste them in Firebase console >
+  Firestore Database > Rules > Publish.
