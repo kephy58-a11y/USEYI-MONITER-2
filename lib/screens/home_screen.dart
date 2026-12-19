@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/student.dart';
 import '../services/attendance_service.dart';
 import '../theme/app_colors.dart';
+import 'auth_gate.dart';
 import 'attendance_screen.dart';
 import 'attendance_sheet_screen.dart';
 import 'lock_screen.dart';
@@ -175,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),
+            if (firebaseReady) _drawerTile(Icons.logout_rounded, 'Sign out', () { Navigator.pop(context); signOutAndRestart(context); }),
             const Spacer(),
             Padding(
               padding: EdgeInsets.all(20),
