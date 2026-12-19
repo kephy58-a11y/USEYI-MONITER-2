@@ -1,4 +1,5 @@
 import 'package:hive_ce/hive.dart';
+import 'cloud_sync.dart';
 import 'package:intl/intl.dart';
 import '../models/activity.dart';
 
@@ -14,9 +15,11 @@ class ActivityService {
 
   static Future<void> save(UseyiActivity activity) async {
     await box.put(activity.id, activity.toMap());
+    CloudSync.push('activities', activity.id, activity.toMap());
   }
 
   static Future<void> delete(String id) async {
     await box.delete(id);
+    CloudSync.remove('activities', id);
   }
 }

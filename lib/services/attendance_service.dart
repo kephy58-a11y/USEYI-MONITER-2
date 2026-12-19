@@ -1,4 +1,5 @@
 import 'package:hive_ce/hive.dart';
+import 'cloud_sync.dart';
 import 'package:intl/intl.dart';
 
 import '../models/student.dart';
@@ -29,11 +30,14 @@ class AttendanceService {
   static Future<void> saveStudent(Student student) async {
     final normalizedId = student.id.trim();
     if (normalizedId.isEmpty) throw ArgumentError('Student ID is required.');
-    await _students.put(normalizedId, student.copyWith(id: normalizedId).toMap());
+    final saved = student.copyWith(id: normalizedId).toMap();
+    await _students.put(normalizedId, saved);
+    CloudSync.push('students', normalizedId, saved);
   }
 
   static Future<void> deleteStudent(String id) async {
     await _students.delete(id.trim());
+    CloudSync.remove('students', id.trim());
   }
 
   static bool isPresent(String studentId, [DateTime? date]) {
@@ -50,11 +54,13 @@ class AttendanceService {
     final key = '$day|$id';
     if (_attendance.get(key) != null) return false;
 
-    await _attendance.put(key, {
+    final record = {
       'studentId': id,
       'date': day,
       'timestamp': now.toIso8601String(),
-    });
+    };
+    await _attendance.put(key, record);
+    CloudSync.push('attendance', key, record);
     return true;
   }
 
@@ -96,15 +102,19 @@ class AttendanceService {
     final key = '$day|$id';
     if (_attendance.get(key) != null) return;
 
-    await _attendance.put(key, {
+    final record = {
       'studentId': id,
       'date': day,
       'timestamp': chosen.toIso8601String(),
-    });
+    };
+    await _attendance.put(key, record);
+    CloudSync.push('attendance', key, record);
   }
 
   static Future<void> setAbsent(String studentId, {DateTime? date}) async {
-    await _attendance.delete('${dateKey(date)}|${studentId.trim()}');
+    final key = '${dateKey(date)}|${studentId.trim()}';
+    await _attendance.delete(key);
+    CloudSync.remove('attendance', key);
   }
 
   static String csvCell(Object? value) {
