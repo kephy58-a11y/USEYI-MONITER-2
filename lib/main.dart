@@ -20,6 +20,7 @@ Future<void> main() async {
   await Hive.openBox('settings');
   await Hive.openBox('programs');
   await Hive.openBox('activities');
+  await Hive.openBox('sync_meta');
   runApp(const UseyiMonitorApp());
 }
 
