@@ -96,9 +96,8 @@ class AuthGate extends StatelessWidget {
         }
         final user = snapshot.data;
         if (user == null) return const LoginScreen();
-        // Verification is a hard prerequisite. Approval is checked separately
-        // by CloudSync and, critically, by Firestore Security Rules.
-        if (!user.emailVerified) return const VerifyEmailScreen();
+        // Email verification is disabled. Account approval is enforced by
+        // CloudSync and Firestore Security Rules.
         return const LockScreen();
       },
     );
@@ -188,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_createMode) {
         await auth.createUserWithEmailAndPassword(email: email, password: password);
         // The verification screen shows the result and lets the user retry.
-        await sendVerificationEmail();
+        // Administrator approval is required; no verification email is sent.
       } else {
         await auth.signInWithEmailAndPassword(email: email, password: password);
       }
