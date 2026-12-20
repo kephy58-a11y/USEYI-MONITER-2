@@ -9,6 +9,8 @@ workflows:
       java: 17
       vars:
         PACKAGE_NAME: "com.upshift.useyi_monitor"
+        USYEI_KEY_ALIAS: "usyei"
+        USYEI_KEY_PASSWORD: "HwhipqTMCNk59RhpQx13bBsl"
     scripts:
       - name: Create Android platform
         script: |
@@ -200,6 +202,60 @@ workflows:
           print("lintVital tasks disabled")
           PY
 
+      - name: Sign with the permanent USYEI key (so new APKs install over old ones)
+        script: |
+          set -e
+          python3 - <<'PY'
+          import base64, os, re
+          from pathlib import Path
+
+          KEYSTORE_B64 = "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"
+
+          # 1) Write the permanent keystore into the Android app module
+          Path("android/app/usyei-release.jks").write_bytes(base64.b64decode(KEYSTORE_B64))
+
+          alias = os.environ["USYEI_KEY_ALIAS"]
+          password = os.environ["USYEI_KEY_PASSWORD"]
+
+          gradle = next((Path(n) for n in ("android/app/build.gradle.kts", "android/app/build.gradle") if Path(n).exists()), None)
+          if gradle is None:
+              raise SystemExit("android/app/build.gradle(.kts) not found")
+          text = gradle.read_text()
+
+          if "usyei-release.jks" not in text:
+              if gradle.suffix == ".kts":
+                  block = (
+                      "    signingConfigs {\n"
+                      "        create(\"release\") {\n"
+                      "            storeFile = file(\"usyei-release.jks\")\n"
+                      "            storePassword = \"" + password + "\"\n"
+                      "            keyAlias = \"" + alias + "\"\n"
+                      "            keyPassword = \"" + password + "\"\n"
+                      "        }\n"
+                      "    }\n\n"
+                  )
+                  text = text.replace('signingConfigs.getByName("debug")', 'signingConfigs.getByName("release")')
+              else:
+                  block = (
+                      "    signingConfigs {\n"
+                      "        release {\n"
+                      "            storeFile file('usyei-release.jks')\n"
+                      "            storePassword '" + password + "'\n"
+                      "            keyAlias '" + alias + "'\n"
+                      "            keyPassword '" + password + "'\n"
+                      "        }\n"
+                      "    }\n\n"
+                  )
+                  text = text.replace("signingConfigs.debug", "signingConfigs.release")
+              new_text, n = re.subn(r"(\n[ \t]*buildTypes\s*\{)", "\n" + block.rstrip("\n") + r"\n\1", text, count=1)
+              if n != 1:
+                  raise SystemExit("Could not find the buildTypes block to attach the signing config")
+              if 'signingConfigs.getByName("release")' not in new_text and "signingConfigs.release" not in new_text:
+                  raise SystemExit("The release build type is not using the release signing config")
+              gradle.write_text(new_text)
+          print("Release signing configured")
+          PY
+
       - name: Clean previous build outputs
         script: flutter clean
 
@@ -213,7 +269,12 @@ workflows:
         script: flutter analyze lib --no-fatal-warnings --no-fatal-infos || echo "Analyzer reported issues (see above). Continuing - the APK build below will fail on any real compile error."
 
       - name: Build Android release APK
-        script: flutter build apk --release
+        script: flutter build apk --release --build-number=$((BUILD_NUMBER + 100))
+
+      - name: Show signing fingerprint (should be identical on every build)
+        script: |
+          APK=$(ls build/app/outputs/flutter-apk/*.apk | head -1)
+          keytool -printcert -jarfile "$APK" | grep -E "Owner|SHA256" || echo "Could not read the signing fingerprint"
 
     artifacts:
       - build/app/outputs/flutter-apk/*.apk

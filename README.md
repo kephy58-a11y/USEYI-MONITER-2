@@ -69,3 +69,11 @@ Offline-first sync between the phone database (Hive) and Firebase Firestore.
   until an admin approves them in menu > Cloud Sync.
 - Security rules live in `firestore.rules` - paste them in Firebase console >
   Firestore Database > Rules > Publish.
+
+## v1.3.0 changes
+- **Sign out** is now always visible (menu is scrollable with Sign out pinned at the bottom, and a Sign out button is also on the Cloud Sync screen).
+- **Email verification is optional.** Some mail providers never receive Firebase's emails, so new accounts can use the app straight away; the administrator approves accounts in Cloud Sync. Firestore rules no longer require a verified email (republish `firestore.rules`).
+- **Updates install over the old app.** Builds are now signed with one permanent key (see the "Sign with the permanent USYEI key" step in `codemagic.yaml`) and each build gets a higher version code. NOTE: the very first install of this version needs the old app uninstalled once, because the old builds were signed with a different temporary key.
+- **Dark theme**: brand colours switch to brighter, higher-contrast values in dark mode (`lib/theme/app_colors.dart`).
+- **Dashboard cards** are larger.
+- **Responsive layout**: scrollable menu and dialogs, content width capped on tablets, system font size capped so text cannot break layouts.

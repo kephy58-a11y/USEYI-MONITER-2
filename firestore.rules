@@ -1,0 +1,57 @@
+rules_version = '2';
+
+// USYEI Monitor - Firestore security rules.
+// Paste this whole file into: Firebase console > Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Must be signed in. Email verification is optional because some mail
+    // providers never receive Firebase's emails; the administrator approves
+    // each account instead (role 'staff' or 'admin' is required for any data).
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Role stored on the user's own record: 'pending' | 'staff' | 'admin'.
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isStaff() {
+      return signedIn() && role() in ['staff', 'admin'];
+    }
+    function isAdmin() {
+      return signedIn() && role() == 'admin';
+    }
+
+    // One record per account.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // New accounts start as 'pending'. Only the very first account ever
+      // (when config/bootstrap does not exist yet) may create itself as 'admin'.
+      allow create: if signedIn() && request.auth.uid == uid && (
+        request.resource.data.role == 'pending' ||
+        (request.resource.data.role == 'admin' &&
+          !exists(/databases/$(database)/documents/config/bootstrap))
+      );
+      // Only an administrator can change roles.
+      allow update, delete: if isAdmin();
+    }
+
+    // Marks that the first administrator has been claimed. Can be created once.
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow create: if signedIn() && doc == 'bootstrap' &&
+        !exists(/databases/$(database)/documents/config/bootstrap);
+      allow update, delete: if false;
+    }
+
+    // Programme data: approved staff and admins can read and write.
+    // Only admins can permanently delete (the app uses soft deletes).
+    match /{collection}/{id} {
+      allow read, create, update:
+        if collection in ['students', 'attendance', 'programs', 'activities'] && isStaff();
+      allow delete:
+        if collection in ['students', 'attendance', 'programs', 'activities'] && isAdmin();
+    }
+  }
+}
