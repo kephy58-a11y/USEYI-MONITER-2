@@ -34,6 +34,19 @@ class CloudSync {
   static final ValueNotifier<int> changes = ValueNotifier<int>(0);
   static final ValueNotifier<DateTime?> lastSync = ValueNotifier<DateTime?>(null);
 
+  /// True only when the server has confirmed this account's role in this session.
+  static final ValueNotifier<bool> confirmed = ValueNotifier<bool>(false);
+
+  /// Technical reason shown on the Cloud Sync screen when the server could not be reached.
+  static final ValueNotifier<String> detail = ValueNotifier<String>('');
+
+  static Timer? _retry;
+  static bool _checking = false;
+
+  /// The role the server last confirmed on this phone. Display only: it is
+  /// never used to allow cloud access.
+  static String get lastKnownRole => '${Hive.box('settings').get('cloudRole', defaultValue: 'unknown')}';
+
   static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _roleSub;
   static final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> _dataSubs = [];
   static Timer? _debounce;
@@ -65,6 +78,8 @@ class CloudSync {
 
   static Future<void> start() async {
     stop(keepRole: true);
+    confirmed.value = false;
+    detail.value = '';
     if (!firebaseUp) {
       role.value = 'unavailable';
       status.value = 'Cloud is not available in this build';
@@ -81,67 +96,117 @@ class CloudSync {
       return;
     }
 
-
-    // A role cached on this phone is display-only. It must never authorize a
-    // cloud read or write: only a fresh server snapshot can grant access.
+    // A role remembered on this phone is never trusted for cloud access.
+    // Only a role confirmed by the server in this session counts.
     role.value = 'unknown';
     status.value = 'Checking account approval...';
 
     final ref = _db.collection('users').doc(u.uid);
-    try {
-      final snap = await ref.get(const GetOptions(source: Source.server))
-          .timeout(const Duration(seconds: 12));
-      if (!snap.exists) await _registerUser(ref, u);
-      else _applyRoleSnapshot(snap);
-    } catch (e) {
-      debugPrint('Cloud sync: could not verify account with server ($e)');
-      role.value = 'unknown';
-      status.value = 'Offline - records stay on this phone; cloud access is paused';
-    }
+    final settings = Hive.box('settings');
+    final registeredKey = 'cloudRegistered|${u.uid}';
 
-    _roleSub = ref.snapshots().listen(
+    await _checkServer(ref, u);
+
+    // includeMetadataChanges is essential: without it the "confirmed by the
+    // server" snapshot is never delivered when the data has not changed, and
+    // sync would stay paused even though the phone is online.
+    _roleSub = ref.snapshots(includeMetadataChanges: true).listen(
       (doc) {
-        // Cached snapshots can be stale (for example, an admin may have just
-        // blocked this account). Never grant or retain cloud access from cache.
-        if (doc.metadata.isFromCache) {
-          // Offline work remains local. Do not enqueue cloud writes using a
-          // possibly revoked cached approval.
-          role.value = 'unknown';
-          status.value = 'Offline - changes are saved on this phone only';
-          _stopDataListeners();
-          return;
-        }
+        // A snapshot not yet confirmed by the server may be stale (an
+        // administrator may have just blocked this account). Ignore it; the
+        // confirmed snapshot follows as soon as the phone is online.
+        if (doc.metadata.isFromCache) return;
+
         if (!doc.exists) {
-          // A missing record after registration may mean an administrator
-          // deleted/revoked the account. Never recreate it automatically.
-          role.value = 'blocked';
-          _stopDataListeners();
-          status.value = 'Account access was removed. Contact the administrator.';
+          if (settings.get(registeredKey) == true) {
+            // The record was removed by an administrator.
+            role.value = 'blocked';
+            confirmed.value = true;
+            _stopDataListeners();
+            status.value = 'Account access was removed. Contact the administrator.';
+          } else if (!_registering) {
+            // First time online for this account (it was created while offline).
+            _registering = true;
+            _registerUser(ref, u).whenComplete(() => _registering = false);
+          }
           return;
         }
+
+        unawaited(settings.put(registeredKey, true));
+        detail.value = '';
         _applyRoleSnapshot(doc);
-        if (isApproved) {
-          _startDataListeners();
-        } else {
-          _stopDataListeners();
-          status.value = role.value == 'pending'
-              ? 'Waiting for the administrator to approve your account'
-              : 'Cloud sync not available';
-        }
+        _onRoleKnown();
       },
       onError: (Object e) {
         debugPrint('Cloud sync: role listener error $e');
-        status.value = 'Could not reach the cloud right now';
+        if (e is FirebaseException) detail.value = 'Server said: ${e.code}';
+        if (!confirmed.value) status.value = 'Could not reach the cloud right now';
       },
     );
+
+    // While the server has not confirmed the role, try again every 30 seconds
+    // (cheap: it fails fast when there is no internet).
+    _retry = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!confirmed.value && enabled && user != null) _checkServer(ref, u);
+    });
+  }
+
+  /// Asks the server (not the cache) for this account's record.
+  static Future<void> _checkServer(DocumentReference<Map<String, dynamic>> ref, User u) async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      final snap = await ref.get(const GetOptions(source: Source.server)).timeout(const Duration(seconds: 30));
+      if (snap.exists) {
+        unawaited(Hive.box('settings').put('cloudRegistered|${u.uid}', true));
+        detail.value = '';
+        _applyRoleSnapshot(snap);
+        _onRoleKnown();
+      } else {
+        detail.value = 'No account record on the server yet - registering it now.';
+        await _registerUser(ref, u);
+      }
+    } on TimeoutException {
+      detail.value = 'The server did not answer in time (weak or no internet). Retrying automatically.';
+      _markUnconfirmed('Cannot reach the server - cloud sync paused (your data is safe on this phone)');
+    } on FirebaseException catch (e) {
+      detail.value = 'Server said: ${e.code}${e.message == null ? '' : ' - ${e.message}'}';
+      _markUnconfirmed(e.code == 'permission-denied'
+          ? 'The server refused to show your account record (check the Firestore rules)'
+          : 'Cannot reach the server - cloud sync paused (your data is safe on this phone)');
+    } catch (e) {
+      detail.value = '$e';
+      _markUnconfirmed('Cannot reach the server - cloud sync paused (your data is safe on this phone)');
+    } finally {
+      _checking = false;
+    }
+  }
+
+  static void _markUnconfirmed(String message) {
+    role.value = 'unknown';
+    confirmed.value = false;
+    status.value = message;
+  }
+
+  /// Starts or stops syncing according to the server-confirmed role.
+  static void _onRoleKnown() {
+    if (isApproved) {
+      _startDataListeners();
+      return;
+    }
+    _stopDataListeners();
+    status.value = role.value == 'pending'
+        ? 'Waiting for the administrator to approve your account'
+        : 'Your account has been blocked by the administrator';
   }
 
   static void _applyRoleSnapshot(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
-    final raw = '${data?['role'] ?? 'pending'}';
+    final raw = '${data?['role'] ?? 'pending'}'.trim().toLowerCase();
     final allowed = raw == 'admin' || raw == 'staff';
     final next = allowed ? raw : (raw == 'pending' ? 'pending' : 'blocked');
     role.value = next;
+    confirmed.value = true;
     // Keep a display hint only; start() never trusts this cached value.
     unawaited(Hive.box('settings').put('cloudRole', next));
   }
@@ -149,11 +214,14 @@ class CloudSync {
   static void stop({bool keepRole = false}) {
     _roleSub?.cancel();
     _roleSub = null;
+    _retry?.cancel();
+    _retry = null;
     _stopDataListeners();
     _debounce?.cancel();
     _debounce = null;
     if (!keepRole) {
       role.value = 'unknown';
+      confirmed.value = false;
       status.value = 'Signed out';
     }
   }
@@ -167,10 +235,13 @@ class CloudSync {
         'role': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       }).timeout(const Duration(seconds: 15));
+      unawaited(Hive.box('settings').put('cloudRegistered|${u.uid}', true));
       role.value = 'pending';
+      confirmed.value = true;
       status.value = 'Waiting for administrator approval';
     } catch (e) {
       debugPrint('Cloud sync: could not create pending user record ($e)');
+      detail.value = e is FirebaseException ? 'Server said: ${e.code}' : '$e';
       status.value = 'Could not register for approval. Check connection or contact admin.';
     }
   }
