@@ -46,8 +46,8 @@ class CloudSync {
   static bool get enabled => Hive.box('settings').get('cloudSync', defaultValue: true) != false;
   static bool get isApproved => role.value == 'admin' || role.value == 'staff';
   // Never use a cached role as proof of cloud permission. Firestore rules are
-  // authoritative; this client gate also requires a verified Firebase user.
-  static bool get _canPush => user != null && user!.emailVerified && enabled && isApproved;
+  // authoritative; only an administrator-approved role permits cloud writes.
+  static bool get _canPush => user != null && enabled && isApproved;
 
   static Future<void> setEnabled(bool value) async {
     await Hive.box('settings').put('cloudSync', value);
@@ -81,11 +81,6 @@ class CloudSync {
       return;
     }
 
-    if (!u.emailVerified) {
-      role.value = 'pending';
-      status.value = 'Verify your email before cloud access';
-      return;
-    }
 
     // A role cached on this phone is display-only. It must never authorize a
     // cloud read or write: only a fresh server snapshot can grant access.
@@ -129,7 +124,7 @@ class CloudSync {
           _startDataListeners();
         } else {
           _stopDataListeners();
-          status.value = newRole == 'pending'
+          status.value = role.value == 'pending'
               ? 'Waiting for the administrator to approve your account'
               : 'Cloud sync not available';
         }
@@ -166,11 +161,6 @@ class CloudSync {
   /// Every account created by the public app starts as pending. Admin roles
   /// must be assigned by an existing administrator (or trusted Admin SDK).
   static Future<void> _registerUser(DocumentReference<Map<String, dynamic>> ref, User u) async {
-    if (!u.emailVerified) {
-      role.value = 'pending';
-      status.value = 'Verify your email before requesting approval';
-      return;
-    }
     try {
       await ref.set({
         'email': u.email ?? '',
