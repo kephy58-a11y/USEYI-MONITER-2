@@ -45,7 +45,9 @@ class CloudSync {
 
   static bool get enabled => Hive.box('settings').get('cloudSync', defaultValue: true) != false;
   static bool get isApproved => role.value == 'admin' || role.value == 'staff';
-  static bool get _canPush => user != null && enabled && isApproved;
+  // Never use a cached role as proof of cloud permission. Firestore rules are
+  // authoritative; this client gate also requires a verified Firebase user.
+  static bool get _canPush => user != null && user!.emailVerified && enabled && isApproved;
 
   static Future<void> setEnabled(bool value) async {
     await Hive.box('settings').put('cloudSync', value);
@@ -79,35 +81,50 @@ class CloudSync {
       return;
     }
 
-    // Use the last known role while offline so approved staff keep syncing.
-    final cached = '${Hive.box('settings').get('cloudRole', defaultValue: 'unknown')}';
-    if (role.value == 'unknown' || role.value == 'signedOut') role.value = cached;
-    status.value = 'Connecting...';
+    if (!u.emailVerified) {
+      role.value = 'pending';
+      status.value = 'Verify your email before cloud access';
+      return;
+    }
+
+    // A role cached on this phone is display-only. It must never authorize a
+    // cloud read or write: only a fresh server snapshot can grant access.
+    role.value = 'unknown';
+    status.value = 'Checking account approval...';
 
     final ref = _db.collection('users').doc(u.uid);
     try {
-      final snap = await ref.get().timeout(const Duration(seconds: 12));
+      final snap = await ref.get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 12));
       if (!snap.exists) await _registerUser(ref, u);
+      else _applyRoleSnapshot(snap);
     } catch (e) {
-      debugPrint('Cloud sync: could not check account yet ($e)');
-      status.value = 'Offline - changes are saved on this phone and will sync later';
+      debugPrint('Cloud sync: could not verify account with server ($e)');
+      role.value = 'unknown';
+      status.value = 'Offline - records stay on this phone; cloud access is paused';
     }
 
     _roleSub = ref.snapshots().listen(
       (doc) {
-        if (!doc.exists && !doc.metadata.isFromCache && !_registering) {
-          // First time online for this account: create its record.
-          final current = user;
-          if (current != null) {
-            _registering = true;
-            _registerUser(ref, current).whenComplete(() => _registering = false);
-          }
+        // Cached snapshots can be stale (for example, an admin may have just
+        // blocked this account). Never grant or retain cloud access from cache.
+        if (doc.metadata.isFromCache) {
+          // Offline work remains local. Do not enqueue cloud writes using a
+          // possibly revoked cached approval.
+          role.value = 'unknown';
+          status.value = 'Offline - changes are saved on this phone only';
+          _stopDataListeners();
           return;
         }
-        final data = doc.data();
-        final newRole = '${data?['role'] ?? (doc.exists ? 'pending' : role.value)}';
-        role.value = newRole;
-        Hive.box('settings').put('cloudRole', newRole);
+        if (!doc.exists) {
+          // A missing record after registration may mean an administrator
+          // deleted/revoked the account. Never recreate it automatically.
+          role.value = 'blocked';
+          _stopDataListeners();
+          status.value = 'Account access was removed. Contact the administrator.';
+          return;
+        }
+        _applyRoleSnapshot(doc);
         if (isApproved) {
           _startDataListeners();
         } else {
@@ -124,6 +141,16 @@ class CloudSync {
     );
   }
 
+  static void _applyRoleSnapshot(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    final raw = '${data?['role'] ?? 'pending'}';
+    final allowed = raw == 'admin' || raw == 'staff';
+    final next = allowed ? raw : (raw == 'pending' ? 'pending' : 'blocked');
+    role.value = next;
+    // Keep a display hint only; start() never trusts this cached value.
+    unawaited(Hive.box('settings').put('cloudRole', next));
+  }
+
   static void stop({bool keepRole = false}) {
     _roleSub?.cancel();
     _roleSub = null;
@@ -136,30 +163,25 @@ class CloudSync {
     }
   }
 
-  /// The very first account ever created becomes the administrator. Everyone
-  /// after that starts as `pending` until an administrator approves them.
+  /// Every account created by the public app starts as pending. Admin roles
+  /// must be assigned by an existing administrator (or trusted Admin SDK).
   static Future<void> _registerUser(DocumentReference<Map<String, dynamic>> ref, User u) async {
-    final email = u.email ?? '';
+    if (!u.emailVerified) {
+      role.value = 'pending';
+      status.value = 'Verify your email before requesting approval';
+      return;
+    }
     try {
-      final batch = _db.batch();
-      batch.set(_db.collection('config').doc('bootstrap'), {
-        'claimedBy': u.uid,
-        'email': email,
-        'at': FieldValue.serverTimestamp(),
-      });
-      batch.set(ref, {'email': email, 'role': 'admin', 'createdAt': FieldValue.serverTimestamp()});
-      await batch.commit().timeout(const Duration(seconds: 15));
-    } on TimeoutException {
-      status.value = 'Offline - will finish setting up your account when connected';
-    } catch (_) {
-      // An administrator already exists, so join as a pending user instead.
-      try {
-        await ref
-            .set({'email': email, 'role': 'pending', 'createdAt': FieldValue.serverTimestamp()})
-            .timeout(const Duration(seconds: 15));
-      } catch (e) {
-        debugPrint('Cloud sync: could not create user record ($e)');
-      }
+      await ref.set({
+        'email': u.email ?? '',
+        'role': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      }).timeout(const Duration(seconds: 15));
+      role.value = 'pending';
+      status.value = 'Waiting for administrator approval';
+    } catch (e) {
+      debugPrint('Cloud sync: could not create pending user record ($e)');
+      status.value = 'Could not register for approval. Check connection or contact admin.';
     }
   }
 
