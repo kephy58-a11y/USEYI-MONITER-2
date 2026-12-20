@@ -96,8 +96,9 @@ class AuthGate extends StatelessWidget {
         }
         final user = snapshot.data;
         if (user == null) return const LoginScreen();
-        // Email verification is optional: some mail providers never deliver
-        // Firebase's emails. The administrator approves accounts instead.
+        // Verification is a hard prerequisite. Approval is checked separately
+        // by CloudSync and, critically, by Firestore Security Rules.
+        if (!user.emailVerified) return const VerifyEmailScreen();
         return const LockScreen();
       },
     );
