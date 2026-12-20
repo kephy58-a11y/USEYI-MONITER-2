@@ -77,3 +77,14 @@ Offline-first sync between the phone database (Hive) and Firebase Firestore.
 - **Dark theme**: brand colours switch to brighter, higher-contrast values in dark mode (`lib/theme/app_colors.dart`).
 - **Dashboard cards** are larger.
 - **Responsive layout**: scrollable menu and dialogs, content width capped on tablets, system font size capped so text cannot break layouts.
+
+## v1.3.3 changes
+- Fixed: cloud sync could stay "paused/offline" even when the phone was online. The account listener now also receives the server-confirmed snapshot (`includeMetadataChanges`), and sync starts as soon as the server confirms the role.
+- Fixed: an account created while offline is now registered when the phone first goes online (instead of being treated as "removed").
+- Restored the administrator tools in Cloud Sync: approve, make admin, block, unblock and delete.
+- Security rules are unchanged (strict). The first administrator must be set once in the Firebase console.
+
+## v1.3.4 changes
+- The Cloud Sync screen no longer shows a bare "unknown": it shows the last role this phone saw, clearly marked "not confirmed", plus the reason (for example "weak or no internet" or a server message) and the account ID.
+- The role check retries every 30 seconds until the server answers; the wait for each answer was raised from 12 to 30 seconds for slow mobile data.
+- Security is unchanged: a remembered role is display-only and never allows cloud access.
