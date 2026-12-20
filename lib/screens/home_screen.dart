@@ -84,11 +84,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       drawer: _buildDrawer(context),
-      body: ValueListenableBuilder<int>(
-        valueListenable: CloudSync.changes,
-        builder: (context, version, _) => IndexedStack(
-          index: index,
-          children: [for (final page in pages) KeyedSubtree(key: ValueKey(version), child: page)],
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ValueListenableBuilder<int>(
+            valueListenable: CloudSync.changes,
+            builder: (context, version, _) => IndexedStack(
+              index: index,
+              children: [for (final page in pages) KeyedSubtree(key: ValueKey(version), child: page)],
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -121,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(colors: [AppColors.upshiftBlueDark, AppColors.upshiftBlue]),
               ),
               child: Row(
@@ -142,6 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
             const SizedBox(height: 10),
             _drawerTile(Icons.dashboard_rounded, 'Dashboard', () { Navigator.pop(context); setState(() => index = 0); }),
             _drawerTile(Icons.people_rounded, 'Students', () { Navigator.pop(context); setState(() => index = 1); }),
@@ -192,8 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),
             _drawerTile(Icons.cloud_sync_rounded, 'Cloud Sync', () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const CloudSyncScreen())); }),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
             if (firebaseReady) _drawerTile(Icons.logout_rounded, 'Sign out', () { Navigator.pop(context); signOutAndRestart(context); }),
-            const Spacer(),
             Padding(
               padding: EdgeInsets.all(20),
               child: Text('USYEI Monitor • v$kAppVersion\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
@@ -221,11 +234,11 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: Text('Change Staff PIN'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: current, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Current PIN')),
           const SizedBox(height: 10),
           TextField(controller: fresh, obscureText: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'New PIN')),
-        ]),
+        ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel')),
           FilledButton(
@@ -288,7 +301,7 @@ class DashboardTab extends StatelessWidget {
           Row(children: [
             Expanded(child: _StatCard(label: 'Absent', value: '$absent', icon: Icons.person_off_rounded, color: AppColors.absent, soft: AppColors.absentSoft)),
             const SizedBox(width: 10),
-            Expanded(child: _StatCard(label: 'Rate', value: '$rate%', icon: Icons.insights_rounded, color: AppColors.upshiftOrangeDark, soft: const Color(0xFFFFF0E5))),
+            Expanded(child: _StatCard(label: 'Rate', value: '$rate%', icon: Icons.insights_rounded, color: AppColors.upshiftOrangeDark, soft: AppColors.orangeSoft)),
           ]),
           const SizedBox(height: 18),
           Card(
@@ -296,16 +309,16 @@ class DashboardTab extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: onScan,
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(22),
                 child: Row(children: [
-                  Container(width: 56, height: 56, decoration: BoxDecoration(color: AppColors.upshiftBlue, borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 30)),
+                  Container(width: 66, height: 66, decoration: BoxDecoration(color: AppColors.upshiftBlue, borderRadius: BorderRadius.circular(17)), child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 34)),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Take attendance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    Text('Take attendance', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
-                    Text('Scan student QR codes and mark them present.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, height: 1.35)),
+                    Text('Scan student QR codes and mark them present.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14, height: 1.35)),
                   ])),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 17, color: AppColors.upshiftBlue),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 17, color: AppColors.upshiftBlue),
                 ]),
               ),
             ),
@@ -327,7 +340,7 @@ class DashboardTab extends StatelessWidget {
                     leading: _Avatar(initials: _initials(student?.name ?? 'Student'), color: AppColors.upshiftBlue),
                     title: Text(student?.name ?? '${row['studentId']}', style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(stamp == null ? 'Present' : 'Present • ${DateFormat('hh:mm a').format(stamp)}'),
-                    trailing: const _StatusChip(label: 'Present', color: AppColors.present, soft: AppColors.presentSoft),
+                    trailing: _StatusChip(label: 'Present', color: AppColors.present, soft: AppColors.presentSoft),
                   ),
                 ),
               );
@@ -349,15 +362,44 @@ class _StatCard extends StatelessWidget {
   final IconData icon;
   final Color color, soft;
   const _StatCard({required this.label, required this.value, required this.icon, required this.color, required this.soft});
+
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 21)),
-      Text(value, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: color)),
-    ]),
-    const SizedBox(height: 12),
-    Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w700)),
-  ])));
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 112),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(16)),
+                      child: Icon(icon, color: color, size: 28),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(value, style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: color, height: 1.05)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _Avatar extends StatelessWidget {
@@ -433,7 +475,7 @@ class _SymmetricScanItem extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.upshiftBlue, AppColors.upshiftBlueDark]),
+                gradient: LinearGradient(colors: [AppColors.upshiftBlue, AppColors.upshiftBlueDark]),
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: AppColors.upshiftBlue.withValues(alpha: .25), blurRadius: 8, offset: const Offset(0, 3))],
               ),

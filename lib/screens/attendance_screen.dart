@@ -112,7 +112,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.calendar_month_rounded,
                           color: AppColors.upshiftBlue,
                         ),

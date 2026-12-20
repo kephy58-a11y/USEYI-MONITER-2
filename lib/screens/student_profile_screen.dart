@@ -35,7 +35,7 @@ class StudentProfileScreen extends StatelessWidget {
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Row(children: [
           CircleAvatar(radius: 48, backgroundColor: AppColors.upshiftBlueSoft,
             backgroundImage: student.photoBase64.isEmpty ? null : MemoryImage(base64Decode(student.photoBase64)),
-            child: student.photoBase64.isEmpty ? Text(_initials(student.name), style: const TextStyle(color: AppColors.upshiftBlue, fontSize: 24, fontWeight: FontWeight.w900)) : null),
+            child: student.photoBase64.isEmpty ? Text(_initials(student.name), style: TextStyle(color: AppColors.upshiftBlue, fontSize: 24, fontWeight: FontWeight.w900)) : null),
           const SizedBox(width: 15),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(student.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
@@ -68,7 +68,7 @@ class StudentProfileScreen extends StatelessWidget {
   }
 
   static String _initials(String name) { final p = name.trim().split(RegExp(r'\s+')); return p.length > 1 ? '${p.first[0]}${p.last[0]}'.toUpperCase() : (p.isEmpty || p.first.isEmpty ? '?' : p.first[0].toUpperCase()); }
-  void _showQr(BuildContext context, Student student) { showDialog(context: context, builder: (_) => AlertDialog(title: Text(student.name), content: Column(mainAxisSize: MainAxisSize.min, children: [QrImageView(data: student.id, size: 230), const SizedBox(height: 8), Text(student.id, style: const TextStyle(fontWeight: FontWeight.w800))]), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))])); }
+  void _showQr(BuildContext context, Student student) { showDialog(context: context, builder: (_) => AlertDialog(title: Text(student.name), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [QrImageView(data: student.id, size: 230), const SizedBox(height: 8), Text(student.id, style: const TextStyle(fontWeight: FontWeight.w800))])), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))])); }
 }
 
 class _InfoRow extends StatelessWidget { final IconData icon; final String title, value; const _InfoRow(this.icon, this.title, this.value); @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 13), child: Row(children: [Icon(icon, color: AppColors.upshiftBlue, size: 20), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)), const SizedBox(height: 2), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))]))])); }

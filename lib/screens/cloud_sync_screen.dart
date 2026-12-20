@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/cloud_sync.dart';
 import '../theme/app_colors.dart';
+import 'auth_gate.dart';
 
 class CloudSyncScreen extends StatefulWidget {
   const CloudSyncScreen({super.key});
@@ -30,6 +32,61 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     }
   }
 
+  /// Optional email verification (some mail providers never receive Firebase emails).
+  Widget _verifyCard() {
+    final user = CloudSync.user;
+    if (user == null || user.emailVerified) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Email not verified', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const SizedBox(height: 4),
+              Text(
+                'Verification is optional. Your administrator approves accounts, so you can use the app either way. If you want to verify, tap Send and check Spam/Junk too.',
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final problem = await sendVerificationEmail();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(problem ?? 'Email sent. Check your inbox and Spam folder.')),
+                        );
+                      },
+                      child: const Text('Send email'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        try {
+                          await FirebaseAuth.instance.currentUser?.reload();
+                          await FirebaseAuth.instance.currentUser?.getIdToken(true);
+                        } catch (_) {}
+                        if (mounted) setState(() {});
+                      },
+                      child: const Text("I've verified"),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -49,7 +106,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.cloud_sync_rounded, color: AppColors.upshiftBlue),
+                          Icon(Icons.cloud_sync_rounded, color: AppColors.upshiftBlue),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -73,6 +130,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
             },
           ),
           const SizedBox(height: 12),
+          _verifyCard(),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
@@ -133,6 +191,14 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
               );
             },
           ),
+          if (CloudSync.firebaseUp) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => signOutAndRestart(context),
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Sign out'),
+            ),
+          ],
         ],
       ),
     );

@@ -16,11 +16,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     final formKey = GlobalKey<FormState>();
     await showDialog(context: context, builder: (context) => AlertDialog(
       title: Text(existing == null ? 'Add program' : 'Edit program'),
-      content: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Program name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
         const SizedBox(height: 10),
         TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'Description (optional)')),
-      ])),
+      ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(onPressed: () async {
@@ -41,7 +41,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     return Scaffold(
       body: programs.isEmpty
           ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.folder_copy_outlined, size: 64, color: AppColors.upshiftBlue),
+              Icon(Icons.folder_copy_outlined, size: 64, color: AppColors.upshiftBlue),
               const SizedBox(height: 14),
               const Text('No programs yet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
@@ -52,7 +52,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
           : ListView.builder(padding: const EdgeInsets.all(16), itemCount: programs.length, itemBuilder: (context, i) {
               final p = programs[i];
               return Card(child: ListTile(
-                leading: CircleAvatar(backgroundColor: AppColors.upshiftOrange.withValues(alpha: .15), child: const Icon(Icons.folder_outlined, color: AppColors.upshiftOrangeDark)),
+                leading: CircleAvatar(backgroundColor: AppColors.upshiftOrange.withValues(alpha: .15), child: Icon(Icons.folder_outlined, color: AppColors.upshiftOrangeDark)),
                 title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(p.description.isEmpty ? 'All registered students can be used in this program.' : p.description),
                 trailing: PopupMenuButton<String>(onSelected: (v) async {

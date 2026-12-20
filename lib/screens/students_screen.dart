@@ -125,7 +125,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
             child: Column(children: [
               CircleAvatar(radius: 43, backgroundColor: AppColors.upshiftBlueSoft,
                 backgroundImage: photo.isEmpty ? null : MemoryImage(base64Decode(photo)),
-                child: photo.isEmpty ? const Icon(Icons.add_a_photo_rounded, size: 30, color: AppColors.upshiftBlue) : null),
+                child: photo.isEmpty ? Icon(Icons.add_a_photo_rounded, size: 30, color: AppColors.upshiftBlue) : null),
               const SizedBox(height: 6),
               Text(photo.isEmpty ? 'Add student photograph' : 'Change photograph', style: TextStyle(color: AppColors.upshiftBlue, fontWeight: FontWeight.w700)),
             ]),
@@ -182,13 +182,13 @@ class _StudentsScreenState extends State<StudentsScreen> {
   void showQr(Student student) {
     showDialog(context: context, builder: (_) => AlertDialog(
       title: Text('Student QR Code'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(student.name, style: TextStyle(fontWeight: FontWeight.w900)),
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)), child: QrImageView(data: student.id, size: 220)),
         const SizedBox(height: 10),
         Text(student.id, style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      ]),
+      ])),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('Close'))],
     ));
   }
@@ -239,7 +239,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           const SizedBox(height: 7),
                           _StatusChip(label: s.active ? 'Active' : 'Inactive', color: s.active ? AppColors.present : AppColors.absent, soft: s.active ? AppColors.presentSoft : AppColors.absentSoft),
                         ])),
-                        IconButton(tooltip: 'Show QR', onPressed: () => showQr(s), icon: const Icon(Icons.qr_code_2_rounded, color: AppColors.upshiftBlue)),
+                        IconButton(tooltip: 'Show QR', onPressed: () => showQr(s), icon: Icon(Icons.qr_code_2_rounded, color: AppColors.upshiftBlue)),
                         PopupMenuButton<String>(onSelected: (v) async {
                           if (v == 'edit') await studentDialog(existing: s);
                           if (v == 'deactivate') { await AttendanceService.saveStudent(s.copyWith(active: false)); setState(() {}); }
@@ -292,7 +292,7 @@ class _EmptyStudents extends StatelessWidget {
   const _EmptyStudents({required this.onAdd});
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(30), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-    Container(width: 78, height: 78, decoration: BoxDecoration(color: AppColors.upshiftBlueSoft, borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.groups_rounded, size: 42, color: AppColors.upshiftBlue)),
+    Container(width: 78, height: 78, decoration: BoxDecoration(color: AppColors.upshiftBlueSoft, borderRadius: BorderRadius.circular(24)), child: Icon(Icons.groups_rounded, size: 42, color: AppColors.upshiftBlue)),
     const SizedBox(height: 18),
     Text('No students yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
     const SizedBox(height: 6),

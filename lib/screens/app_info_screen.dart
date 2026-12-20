@@ -82,9 +82,9 @@ Version $kAppVersion
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Powered by KEPHY TECH',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppColors.muted),
                   ),
                 ],
               ),
@@ -109,7 +109,7 @@ Version $kAppVersion
           const SizedBox(height: 8),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.info_outline, color: AppColors.upshiftBlue),
+              leading: Icon(Icons.info_outline, color: AppColors.upshiftBlue),
               title: const Text('App version'),
               subtitle: const Text('$kAppVersion • Offline-first with cloud sync'),
             ),
@@ -124,10 +124,10 @@ Version $kAppVersion
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Share the app description and features with staff or partners.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
       ),
@@ -167,7 +167,7 @@ class _InfoCard extends StatelessWidget {
                 children: [
                   Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 5),
-                  Text(text, style: const TextStyle(height: 1.35, color: Colors.black87)),
+                  Text(text, style: TextStyle(height: 1.35, color: Theme.of(context).colorScheme.onSurface)),
                 ],
               ),
             ),

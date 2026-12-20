@@ -80,9 +80,8 @@ Future<void> signOutAndRestart(BuildContext context) async {
 }
 
 /// Decides what to show after the splash screen:
-/// not signed in -> login, signed in but unverified -> verify email,
-/// verified -> staff PIN screen. If Firebase is unavailable the app still
-/// works locally and goes straight to the PIN screen.
+/// not signed in -> login, signed in -> staff PIN screen. If Firebase is
+/// unavailable the app still works locally and goes straight to the PIN screen.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -97,7 +96,8 @@ class AuthGate extends StatelessWidget {
         }
         final user = snapshot.data;
         if (user == null) return const LoginScreen();
-        if (!user.emailVerified) return const VerifyEmailScreen();
+        // Email verification is optional: some mail providers never deliver
+        // Firebase's emails. The administrator approves accounts instead.
         return const LockScreen();
       },
     );
@@ -253,7 +253,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 5),
                   Text(
                     _createMode
-                        ? 'Register with your email to use USYEI Monitor'
+                        ? 'Register with your email. You can start right away; the administrator must approve your account before data syncs.'
                         : 'Sign in to USYEI Monitor',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: scheme.onSurfaceVariant),

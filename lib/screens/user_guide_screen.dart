@@ -107,7 +107,7 @@ class _GuideIntro extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [AppColors.upshiftBlueDark, AppColors.upshiftBlue],
           ),
           borderRadius: BorderRadius.circular(20),
@@ -156,7 +156,7 @@ class _GuideSection extends StatelessWidget {
                         height: 22,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(color: AppColors.upshiftBlueSoft, borderRadius: BorderRadius.circular(7)),
-                        child: Text('${index + 1}', style: const TextStyle(color: AppColors.upshiftBlue, fontSize: 11, fontWeight: FontWeight.w900)),
+                        child: Text('${index + 1}', style: TextStyle(color: AppColors.upshiftBlue, fontSize: 11, fontWeight: FontWeight.w900)),
                       ),
                       const SizedBox(width: 9),
                       Expanded(child: Text(steps[index], style: const TextStyle(height: 1.4))),
